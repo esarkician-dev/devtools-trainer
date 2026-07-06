@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevTools-тренажёр — QA с нуля</title>
+<style>
+  :root{
+    --navy:#1A2A4A;--navy-l:#2C3F66;--teal:#00B4D8;--teal-d:#0090AD;
+    --bg:#F3F6FA;--card:#fff;--border:#DEE5EE;--text:#1A2A4A;--muted:#6B7A99;
+    --green:#178A4C;--green-bg:#E7F6ED;--red:#C0392B;--red-bg:#FDEBEA;
+    --amber:#E6A817;--amber-bg:#FFF8E6;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{font-family:Calibri,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+  /* header */
+  header{background:var(--navy);color:#fff;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+  header .brand{display:flex;align-items:baseline;gap:10px;}
+  header .brand b{font-size:20px;}
+  header .brand span{color:var(--teal);font-size:14px;font-weight:600;}
+  .pills{display:flex;gap:8px;font-size:13px;}
+  .pill{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:5px 14px;color:#D7E0F0;}
+  .pill b{color:#fff;}
+
+  /* layout */
+  .layout{display:flex;max-width:1280px;margin:0 auto;align-items:flex-start;}
+  nav{width:280px;flex-shrink:0;padding:18px 12px 40px;position:sticky;top:0;max-height:100vh;overflow-y:auto;}
+  nav h4{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:16px 8px 8px;}
+  nav h4:first-child{margin-top:0;}
+  .tbtn{width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:10px;padding:9px 10px;margin-bottom:2px;display:flex;align-items:center;gap:10px;cursor:pointer;font-family:inherit;font-size:13.5px;color:var(--text);transition:background .15s;}
+  .tbtn:hover{background:#E9EFF7;}
+  .tbtn.active{background:var(--navy);color:#fff;}
+  .tbtn .n{width:22px;height:22px;border-radius:6px;background:#DCE5F0;color:var(--navy);font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .tbtn.active .n{background:rgba(255,255,255,.18);color:#fff;}
+  .tbtn.s-ok .n{background:var(--green);color:#fff;}
+  .tbtn.s-fail .n{background:var(--red);color:#fff;}
+
+  main{flex:1;padding:24px 28px 60px;min-width:0;}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:24px 26px;box-shadow:0 1px 3px rgba(26,42,74,.05);}
+  .eyebrow{color:var(--teal-d);font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px;}
+  .task-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:4px;}
+  .task-head h1{font-size:22px;margin:0;color:var(--navy);}
+  .badge{font-size:11px;font-weight:700;color:#fff;padding:4px 11px;border-radius:20px;white-space:nowrap;}
+  .badge.net{background:var(--teal);}
+  .badge.console{background:var(--amber);}
+  .badge.elements{background:#7C4DFF;}
+  .badge.app{background:#E64A19;}
+
+  .scenario{background:#F0F5FB;border-left:3px solid var(--teal);border-radius:6px;padding:12px 16px;margin:14px 0;font-size:14.5px;line-height:1.55;}
+  .req{font-size:14.5px;line-height:1.55;margin:10px 0 6px;}
+  .req b{color:var(--navy);}
+
+  /* instructions bar */
+  .instr{background:var(--amber-bg);border:1px solid #F0D060;border-radius:10px;padding:14px 18px;margin:16px 0;font-size:13.5px;line-height:1.65;}
+  .instr .step{display:flex;align-items:baseline;gap:8px;margin-bottom:4px;}
+  .instr .step:last-child{margin-bottom:0;}
+  .instr .sn{width:22px;height:22px;border-radius:50%;background:var(--navy);color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .instr .key{background:#E6E9EE;border:1px solid #C8CDD5;border-radius:4px;padding:1px 6px;font-size:12px;font-family:monospace;}
+  .hint{margin:10px 0 0;padding:10px 14px;background:#F0F5FB;border-radius:8px;font-size:13.5px;color:var(--navy-l);line-height:1.5;}
+  .hint b{color:var(--navy);}
+
+  /* fire button */
+  .fire-wrap{text-align:center;margin:20px 0;}
+  .fire-btn{
+    background:var(--navy);color:#fff;border:none;padding:14px 34px;
+    border-radius:10px;font-family:inherit;font-size:15px;font-weight:700;
+    cursor:pointer;transition:background .15s;letter-spacing:.02em;
+  }
+  .fire-btn:hover:not(:disabled){background:var(--navy-l);}
+  .fire-btn:disabled{opacity:.4;cursor:default;}
+  .fire-btn.sent{background:var(--green);}
+  .fire-status{margin-top:10px;font-size:13.5px;color:var(--green);font-weight:600;display:none;}
+
+  /* answer */
+  .answer-row{display:flex;gap:12px;margin-top:18px;flex-wrap:wrap;}
+  .ans{flex:1;min-width:160px;padding:13px 16px;border-radius:10px;border:1.5px solid var(--border);background:#fff;font-family:inherit;font-size:14.5px;font-weight:600;cursor:pointer;transition:border-color .15s;}
+  .ans:hover:not(:disabled){border-color:var(--teal);}
+  .ans:disabled{cursor:default;opacity:.5;}
+  .ans.bug{color:var(--red);}
+  .ans.ok{color:var(--green);}
+  .answer-row.hidden{display:none;}
+
+  .fb{margin-top:18px;border-radius:10px;padding:16px 18px;font-size:14px;line-height:1.6;display:none;}
+  .fb.show{display:block;}
+  .fb.correct{background:var(--green-bg);border:1px solid #BEE3CB;}
+  .fb.wrong{background:var(--red-bg);border:1px solid #F3C6C0;}
+  .fb .v{font-weight:700;font-size:15px;margin-bottom:6px;}
+  .fb.correct .v{color:var(--green);}
+  .fb.wrong .v{color:var(--red);}
+
+  .nav-row{display:flex;justify-content:space-between;margin-top:20px;gap:10px;}
+  .ghost{background:transparent;border:1.5px solid var(--border);color:var(--navy);padding:10px 18px;border-radius:9px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;}
+  .ghost:hover{border-color:var(--teal);}
+  .primary{background:var(--navy);color:#fff;border:none;padding:10px 22px;border-radius:9px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;}
+  .primary:hover{background:var(--navy-l);}
+
+  /* sandbox area for DOM tasks */
+  .sandbox{margin:16px 0;min-height:40px;}
+  .sandbox .color-box{display:inline-block;width:140px;height:52px;border-radius:8px;vertical-align:middle;margin-right:14px;}
+  .sandbox .pay-btn-demo{
+    display:inline-block;padding:12px 28px;border-radius:8px;
+    font-family:inherit;font-size:15px;font-weight:700;color:#fff;border:none;cursor:default;
+  }
+  .sandbox .form-demo{max-width:380px;}
+  .sandbox .form-demo label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px;}
+  .sandbox .form-demo .field{padding:9px 12px;border:1px solid var(--border);border-radius:6px;font-family:monospace;font-size:13px;width:100%;}
+  .sandbox .form-demo .checkbox-line{display:flex;align-items:center;gap:8px;margin:12px 0;font-size:14px;}
+  .sandbox .form-demo .cb{width:18px;height:18px;accent-color:var(--teal);}
+  .sandbox .form-demo .confirm-btn{
+    margin-top:8px;padding:10px 22px;border-radius:8px;
+    font-family:inherit;font-size:14px;font-weight:700;
+    border:none;cursor:pointer;
+  }
+  .sandbox .form-demo .confirm-btn.enabled-look{background:var(--teal);color:#fff;}
+  .sandbox .form-demo .confirm-btn.disabled-look{background:#C8CDD5;color:#777;}
+
+  /* error overlay */
+  .sw-error{
+    max-width:660px;margin:80px auto;background:var(--red-bg);border:2px solid #F3C6C0;
+    border-radius:14px;padding:30px 36px;text-align:center;
+  }
+  .sw-error h2{color:var(--red);margin:0 0 12px;font-size:22px;}
+  .sw-error p{font-size:15px;line-height:1.65;margin:0 0 8px;}
+  .sw-error code{background:#fff;padding:6px 14px;border-radius:6px;display:inline-block;margin:8px 0;font-size:14px;border:1px solid #F3C6C0;}
+
+  @media(max-width:880px){
+    .layout{flex-direction:column;}
+    nav{width:100%;position:static;max-height:none;display:flex;flex-wrap:nowrap;overflow-x:auto;padding:10px;gap:4px;}
+    nav h4{display:none;}
+    .tbtn{width:auto;flex-shrink:0;}
+    main{padding:16px;}
+  }
+</style>
+</head>
+<body>
+<!-- shown if SW can't register -->
+<div id="swError" class="sw-error" style="display:none;">
+  <h2>Нужен HTTP-сервер</h2>
+  <p>Тренажёр использует Service Worker для имитации API-запросов — он работает только через HTTP, а не при открытии файла напрямую.</p>
+  <p><b>Самый простой способ запустить:</b></p>
+  <code>python3 -m http.server 8080</code>
+  <p style="margin-top:12px;">Затем откройте <b>http://localhost:8080</b> в браузере.</p>
+  <p style="font-size:13px;color:var(--muted);margin-top:16px;">Или залейте файлы на GitHub Pages / Vercel — тогда работает по обычной ссылке без сервера.</p>
+</div>
+
+<div id="app" style="display:none;">
+
+<header>
+  <div class="brand">
+    <b>QA с нуля</b>
+    <span>DevTools-тренажёр · Модуль 3</span>
+  </div>
+  <div class="pills">
+    <span class="pill">Пройдено: <b id="doneC">0</b>/10</span>
+    <span class="pill">Верно: <b id="okC">0</b></span>
+  </div>
+</header>
+
+<div class="layout">
+  <nav id="sidebar"></nav>
+  <main>
+    <div class="card">
+      <div class="eyebrow" id="ey">Задание</div>
+      <div class="task-head">
+        <h1 id="ttl">—</h1>
+        <span class="badge net" id="bdg">Network</span>
+      </div>
+      <div class="scenario" id="scn"></div>
+      <div class="req" id="rq"></div>
+
+      <div class="instr" id="instr"></div>
+      <div class="hint" id="hnt"></div>
+
+      <div class="sandbox" id="sandbox"></div>
+
+      <div class="fire-wrap" id="fireWrap">
+        <button class="fire-btn" id="fireBtn">▶ Выполнить запрос</button>
+        <div class="fire-status" id="fireStatus">✓ Запрос отправлен — найдите его во вкладке Network</div>
+      </div>
+
+      <div class="answer-row hidden" id="ansRow">
+        <button class="ans bug" id="bBug">🐞 Есть баг</button>
+        <button class="ans ok" id="bOk">✅ Всё верно</button>
+      </div>
+
+      <div class="fb" id="fb">
+        <div class="v" id="fbV"></div>
+        <div id="fbT"></div>
+      </div>
+
+      <div class="nav-row">
+        <button class="ghost" id="bRetry">↻ Ещё раз</button>
+        <button class="primary" id="bNext">Далее →</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+</div><!-- /app -->
+
+<script>
+/* ======================================================================
+   DevTools-тренажёр v2 — настоящие запросы в DevTools
+   ====================================================================== */
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function rnd(p){return Math.random()<p;}
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+
+/* ---------- SW helpers ---------- */
+
+async function sendToSW(data){
+  var reg = await navigator.serviceWorker.ready;
+  if(reg.active) reg.active.postMessage(data);
+  await new Promise(function(r){setTimeout(r,80);});
+}
+
+/* ---------- TASKS ---------- */
+
+var TASKS = [
+
+/* 1 */ {
+  id:'method', group:'network', title:'Метод запроса',
+  scenario:'Вы тестируете форму входа в приложение <b>SberLite</b>. Пользователь вводит логин и пароль и нажимает «Войти».',
+  requirement:'Форма входа должна отправлять <b>POST</b>-запрос на <code>/api/auth/login</code>. Логин и пароль должны быть в теле запроса, а не в URL.',
+  tab:'Network', badge:'net',
+  hint:'Найдите запрос <b>login</b> в списке. Проверьте столбец <b>Method</b> — должен быть POST. Кликните по запросу → вкладка <b>Payload</b> — данные должны быть там, а не в URL.',
+  generate:function(){ return {bug:rnd(.5)}; },
+  fire:async function(d){
+    await sendToSW({task:'method', bug:d.bug});
+    if(d.bug){
+      await fetch('/api/auth/login?login=ivan.petrov&password=Qwerty123');
+    } else {
+      await fetch('/api/auth/login',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({login:'ivan.petrov', password:'Qwerty123'})
+      });
+    }
+  },
+  explain:function(d){
+    if(d.bug) return 'Запрос ушёл как <b>GET</b> — логин и пароль оказались прямо в URL: <code>/api/auth/login?login=ivan.petrov&password=Qwerty123</code>. Любой, кто увидит URL (история браузера, логи сервера, кэш провайдера), узнает пароль. Это баг безопасности — форма должна отправлять <b>POST</b>, а данные передавать в теле запроса.';
+    return 'Запрос отправлен как <b>POST</b>, логин и пароль переданы в теле (Payload) — в URL их нет. Всё верно.';
+  }
+},
+
+/* 2 */ {
+  id:'status', group:'network', title:'Статус ответа',
+  scenario:'В личном кабинете <b>SberLite</b> вы открываете вкладку «Счета», чтобы увидеть баланс карты.',
+  requirement:'Запрос <code>GET /api/account/balance</code> должен вернуть <b>200 OK</b> и тело с балансом.',
+  tab:'Network', badge:'net',
+  hint:'Найдите запрос <b>balance</b> в списке. Посмотрите столбец <b>Status</b> — должен быть <b>200</b>. Если там другое число (401, 404, 500) — это ошибка.',
+  generate:function(){
+    var bad = pick([[500,'Internal Server Error'],[401,'Unauthorized'],[404,'Not Found']]);
+    var bug = rnd(.5);
+    return {bug:bug, statusCode:bad[0], statusText:bad[1]};
+  },
+  fire:async function(d){
+    await sendToSW({task:'status', bug:d.bug, statusCode:d.statusCode, statusText:d.statusText});
+    await fetch('/api/account/balance');
+  },
+  explain:function(d){
+    if(d.bug) return 'Сервер вернул <b>'+d.statusCode+' '+esc(d.statusText)+'</b> вместо 200. Это значит, что баланс не загрузился — пользователь увидит ошибку или пустой экран.';
+    return 'Статус <b>200 OK</b>, в ответе — объект с балансом. Всё верно.';
+  }
+},
+
+/* 3 */ {
+  id:'json-request', group:'network', title:'Тело запроса (JSON)',
+  scenario:'Пользователь добавляет в корзину <b>WildStore</b> товар «Кроссовки Salomon XT-6», размер M, 1 штука.',
+  requirement:'Тело запроса <code>POST /api/cart/add</code> должно содержать поля <b>productId</b>, <b>size</b> и <b>quantity</b>.',
+  tab:'Network', badge:'net',
+  hint:'Найдите запрос <b>add</b>. Кликните по нему → вкладка <b>Payload</b> → <b>Request Payload</b>. Проверьте, все ли три поля (<code>productId</code>, <code>size</code>, <code>quantity</code>) присутствуют в JSON.',
+  generate:function(){
+    var bug = rnd(.5);
+    var removed = pick(['size','quantity']);
+    return {bug:bug, removed:removed};
+  },
+  fire:async function(d){
+    await sendToSW({task:'json-request'});
+    var body = {productId:4821, size:'M', quantity:1};
+    if(d.bug) delete body[d.removed];
+    await fetch('/api/cart/add',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(body)
+    });
+  },
+  explain:function(d){
+    if(d.bug) return 'В теле запроса отсутствует поле <b>'+d.removed+'</b>. Сервер не поймёт, '+(d.removed==='size' ? 'какой размер выбрал покупатель' : 'сколько единиц товара добавить')+'. Это баг.';
+    return 'Все три поля (productId, size, quantity) есть в Payload — всё верно.';
+  }
+},
+
+/* 4 */ {
+  id:'json-response', group:'network', title:'Тело ответа (JSON)',
+  scenario:'В приложении <b>SberLite</b> открывается экран «Последние операции» по карте.',
+  requirement:'Ответ <code>GET /api/transactions</code> должен вернуть массив, где у каждой операции есть поля <b>id</b>, <b>amount</b>, <b>date</b> и <b>status</b>.',
+  tab:'Network', badge:'net',
+  hint:'Найдите запрос <b>transactions</b>. Кликните → вкладка <b>Preview</b> или <b>Response</b>. Раскройте массив <code>transactions</code> и проверьте <b>каждый</b> объект — все ли 4 поля на месте.',
+  generate:function(){ return {bug:rnd(.5)}; },
+  fire:async function(d){
+    await sendToSW({task:'json-response', bug:d.bug});
+    await fetch('/api/transactions');
+  },
+  explain:function(d){
+    if(d.bug) return 'У второй операции (id 8802) отсутствует поле <b>status</b>. Интерфейс не сможет показать, завершена она или нет. Обратите внимание: первый элемент массива был в порядке — баг только во втором. Всегда проверяйте все элементы!';
+    return 'У обеих операций все 4 поля (id, amount, date, status) на месте. Всё верно.';
+  }
+},
+
+/* 5 */ {
+  id:'auth-header', group:'network', title:'Заголовок Authorization',
+  scenario:'В приложении <b>WildStore</b> пользователь открывает раздел «Мои заказы».',
+  requirement:'Запрос <code>GET /api/orders</code> должен содержать заголовок <b>Authorization: Bearer &lt;токен&gt;</b>.',
+  tab:'Network', badge:'net',
+  hint:'Найдите запрос <b>orders</b>. Кликните → вкладка <b>Headers</b> → раздел <b>Request Headers</b>. Ищите строку <code>Authorization</code>. Если её нет — баг.',
+  generate:function(){ return {bug:rnd(.5)}; },
+  fire:async function(d){
+    await sendToSW({task:'auth-header', bug:d.bug});
+    var opts = {};
+    if(!d.bug){
+      opts.headers = {'Authorization':'Bearer eyJhbGciOiJSUzI1NiJ9.eyJ1c2VyIjoiYW5uYSJ9'};
+    }
+    await fetch('/api/orders', opts);
+  },
+  explain:function(d){
+    if(d.bug) return 'Заголовок <b>Authorization</b> отсутствует в запросе — сервер вернул <b>401 Unauthorized</b>. Без токена сервер не знает, кто запрашивает заказы. Это баг клиента: приложение «забыло» приложить токен.';
+    return 'Заголовок <b>Authorization: Bearer ...</b> передан. Сервер вернул 200 и список заказов. Всё верно.';
+  }
+},
+
+/* 6 */ {
+  id:'cache-control', group:'network', title:'Cache-Control',
+  scenario:'На главной <b>WildStore</b> показывается баннер текущей акции. Баннер обновляют несколько раз в день.',
+  requirement:'Ответ на запрос баннера должен содержать заголовок <b>Cache-Control: no-cache</b>, чтобы браузер не показывал устаревшую картинку.',
+  tab:'Network', badge:'net',
+  hint:'Найдите запрос <b>banner</b>. Кликните → <b>Headers</b> → <b>Response Headers</b>. Ищите строку <code>Cache-Control</code>. Если там <code>max-age=86400</code> (целые сутки!) вместо <code>no-cache</code> — баг.',
+  generate:function(){ return {bug:rnd(.5)}; },
+  fire:async function(d){
+    await sendToSW({task:'cache-control', bug:d.bug});
+    await fetch('/api/banner');
+  },
+  explain:function(d){
+    if(d.bug) return 'Заголовок <b>Cache-Control: max-age=86400</b> говорит браузеру хранить ответ 24 часа без проверки. Пользователь увидит вчерашний баннер с прошедшей акцией — это баг.';
+    return 'Заголовок <b>Cache-Control: no-cache</b> — браузер будет каждый раз проверять свежесть. Баннер всегда актуальный. Всё верно.';
+  }
+},
+
+/* 7 */ {
+  id:'query-params', group:'network', title:'Query-параметры',
+  scenario:'Пользователь фильтрует каталог <b>WildStore</b>: цена от 1000 до 5000 ₽, сортировка «по популярности».',
+  requirement:'URL запроса должен содержать <b>min_price=1000</b>, <b>max_price=5000</b> и <b>sort=popular</b>.',
+  tab:'Network', badge:'net',
+  hint:'Найдите запрос <b>catalog</b>. Кликните → <b>Payload</b> → <b>Query String Parameters</b>. Проверьте: значение <code>min_price</code> меньше <code>max_price</code>? Сортировка = <code>popular</code>?',
+  generate:function(){ return {bug:rnd(.5)}; },
+  fire:async function(d){
+    await sendToSW({task:'query-params', bug:d.bug});
+    if(d.bug){
+      await fetch('/api/catalog?min_price=5000&max_price=1000&sort=popular');
+    } else {
+      await fetch('/api/catalog?min_price=1000&max_price=5000&sort=popular');
+    }
+  },
+  explain:function(d){
+    if(d.bug) return 'Значения <b>min_price</b> и <b>max_price</b> перепутаны: минимум = 5000, максимум = 1000. По такому диапазону сервер вернёт пустой список. Параметры «есть», но значения неверные — это баг.';
+    return 'min_price=1000, max_price=5000, sort=popular — всё на своих местах. Всё верно.';
+  }
+},
+
+/* 8 */ {
+  id:'content-type', group:'network', title:'Content-Type',
+  scenario:'Мобильное приложение <b>WildStore</b> запрашивает данные о товаре для отображения карточки.',
+  requirement:'Ответ <code>GET /api/product/4821</code> должен приходить с заголовком <b>Content-Type: application/json</b>.',
+  tab:'Network', badge:'net',
+  hint:'Найдите запрос <b>4821</b>. Кликните → <b>Headers</b> → <b>Response Headers</b>. Строка <code>Content-Type</code> должна содержать <code>application/json</code>. Если там <code>text/plain</code> — баг.',
+  generate:function(){ return {bug:rnd(.5)}; },
+  fire:async function(d){
+    await sendToSW({task:'content-type', bug:d.bug});
+    await fetch('/api/product/4821');
+  },
+  explain:function(d){
+    if(d.bug) return 'Сервер вернул <b>Content-Type: text/plain</b>. Клиентское приложение ожидает JSON и может не распарсить ответ или сломаться — это баг на бэкенде.';
+    return 'Content-Type: <b>application/json</b> — клиент получает данные в ожидаемом формате. Всё верно.';
+  }
+},
+
+/* 9 — Console */ {
+  id:'console-error', group:'console', title:'Ошибка в Console',
+  scenario:'В приложении <b>SberLite</b> пользователь открывает историю переводов, но список пуст — хотя переводы были.',
+  requirement:'При открытии страницы в Console не должно быть ошибок (красных сообщений).',
+  tab:'Console', badge:'console', noFetch:true,
+  hint:'Откройте вкладку <b>Console</b> в DevTools. Нажмите кнопку «Загрузить переводы». Если в Console появилось <span style="color:var(--red);">красное</span> сообщение об ошибке — это баг.',
+  fireLabel:'Загрузить переводы',
+  generate:function(){ return {bug:rnd(.5)}; },
+  fire:async function(d){
+    if(d.bug){
+      /* simulate a JS error that student will see in Console */
+      try { null.map(function(x){ return x; }); } catch(e){ console.error('Uncaught TypeError: Cannot read properties of null (reading \'map\')\n    at loadTransfers (transfers.js:42:18)'); }
+    } else {
+      console.log('%c[SberLite] Переводы загружены: 3 записи','color:#178A4C;font-weight:bold;');
+    }
+  },
+  explain:function(d){
+    if(d.bug) return 'В Console появилась ошибка: <code>TypeError: Cannot read properties of null (reading \'map\')</code>. Код пытается обработать массив переводов, но получил <code>null</code> — скорее всего, сервер вернул пустой ответ, а клиент не проверил это. Это баг.';
+    return 'В Console — зелёное информационное сообщение «Переводы загружены: 3 записи», ошибок нет. Всё верно.';
+  }
+},
+
+/* 10 — Elements */ {
+  id:'css-color', group:'elements', title:'CSS-цвет кнопки',
+  scenario:'По макету кнопка «Оплатить» в <b>SberLite</b> должна быть фирменного зелёного цвета.',
+  requirement:'Цвет кнопки (background-color) должен быть <b>#00A651</b> — как в макете Figma.',
+  tab:'Elements', badge:'elements', noFetch:true,
+  hint:'Нажмите кнопку ниже, появится кнопка «Оплатить». Кликните по ней <b>правой кнопкой мыши → «Просмотреть код»</b> (Inspect). В панели Styles или Computed найдите свойство <code>background-color</code> и сравните его значение с макетом.',
+  fireLabel:'Показать кнопку',
+  generate:function(){
+    var bug = rnd(.5);
+    var wrong = pick(['#1DB954','#009245','#00B140']);
+    return {bug:bug, actual: bug ? wrong : '#00A651'};
+  },
+  fire:async function(d){
+    var sb = document.getElementById('sandbox');
+    sb.innerHTML =
+      '<div style="padding:20px;text-align:center;background:#F0F5FB;border-radius:10px;">' +
+        '<div style="font-size:13px;color:var(--muted);margin-bottom:10px;">Макет Figma: background-color: <b>#00A651</b></div>' +
+        '<button class="pay-btn-demo" style="background:'+d.actual+';">Оплатить</button>' +
+      '</div>';
+  },
+  explain:function(d){
+    if(d.bug) return 'В браузере кнопка окрашена в <b>'+d.actual+'</b>, а по макету должна быть <b>#00A651</b>. Оттенки зелёного похожи на глаз, но не совпадают — без DevTools (Inspect → Computed → background-color) такой баг легко пропустить.';
+    return 'Цвет кнопки <b>#00A651</b> совпадает с макетом. Всё верно.';
+  }
+}
+
+];
+
+/* ================= ENGINE ================= */
+
+var state = TASKS.map(function(){return{data:null,answer:null,fired:false};});
+var cur = 0;
+
+function ensure(i){ if(!state[i].data) state[i].data = TASKS[i].generate(); }
+
+function renderSidebar(){
+  var sb = document.getElementById('sidebar');
+  var groups = [
+    {key:'network',  label:'Network · Ур. 12'},
+    {key:'console',  label:'Console'},
+    {key:'elements', label:'Elements · Ур. 13–14'}
+  ];
+  var html = '';
+  groups.forEach(function(g){
+    var any = TASKS.some(function(t){return t.group===g.key;});
+    if(!any) return;
+    html += '<h4>'+g.label+'</h4>';
+    TASKS.forEach(function(t,i){
+      if(t.group!==g.key) return;
+      var cls = 'tbtn';
+      if(i===cur) cls+=' active';
+      var a = state[i].answer;
+      if(a) cls += a.correct ? ' s-ok' : ' s-fail';
+      html += '<button class="'+cls+'" data-i="'+i+'"><span class="n">'+(i+1)+'</span><span>'+t.title+'</span></button>';
+    });
+  });
+  sb.innerHTML = html;
+  sb.querySelectorAll('.tbtn').forEach(function(b){
+    b.addEventListener('click',function(){ goTo(+b.getAttribute('data-i')); });
+  });
+}
+
+function renderProgress(){
+  var done=0, ok=0;
+  state.forEach(function(s){if(s.answer){done++;if(s.answer.correct)ok++;}});
+  document.getElementById('doneC').textContent=done;
+  document.getElementById('okC').textContent=ok;
+}
+
+function renderTask(){
+  var t = TASKS[cur];
+  ensure(cur);
+  var d = state[cur].data;
+  var s = state[cur];
+
+  document.getElementById('ey').textContent = 'Задание '+(cur+1)+' из '+TASKS.length;
+  document.getElementById('ttl').textContent = t.title;
+  var bdg = document.getElementById('bdg');
+  bdg.textContent = t.tab;
+  bdg.className = 'badge ' + (t.badge||'net');
+  document.getElementById('scn').innerHTML = 'Ситуация: '+t.scenario;
+  document.getElementById('rq').innerHTML = t.requirement;
+
+  /* instructions */
+  var instrTab = t.tab || 'Network';
+  var instrSteps;
+  if(t.noFetch){
+    instrSteps = [
+      'Откройте DevTools: <span class="key">F12</span> или <span class="key">Ctrl+Shift+I</span> (Mac: <span class="key">⌘⌥I</span>)',
+      'Перейдите на вкладку <b>'+instrTab+'</b>',
+      'Нажмите кнопку <b>«'+(t.fireLabel||'Выполнить')+'»</b> ниже',
+      'Проанализируйте результат и ответьте: есть баг или нет?'
+    ];
+  } else {
+    instrSteps = [
+      'Откройте DevTools: <span class="key">F12</span> или <span class="key">Ctrl+Shift+I</span> (Mac: <span class="key">⌘⌥I</span>)',
+      'Перейдите на вкладку <b>Network</b>',
+      'Очистите список запросов: нажмите 🚫 (Clear) в панели Network',
+      'Нажмите кнопку <b>«Выполнить запрос»</b> ниже',
+      'Кликните по появившемуся запросу и проанализируйте его'
+    ];
+  }
+  document.getElementById('instr').innerHTML = instrSteps.map(function(s,i){
+    return '<div class="step"><span class="sn">'+(i+1)+'</span><span>'+s+'</span></div>';
+  }).join('');
+
+  document.getElementById('hnt').innerHTML = '💡 <b>Подсказка:</b> '+t.hint;
+
+  /* sandbox */
+  document.getElementById('sandbox').innerHTML = '';
+
+  /* fire button */
+  var fireWrap = document.getElementById('fireWrap');
+  var fireBtn = document.getElementById('fireBtn');
+  var fireStatus = document.getElementById('fireStatus');
+  fireWrap.style.display = '';
+  fireBtn.textContent = '▶ ' + (t.fireLabel || 'Выполнить запрос');
+  if(s.fired){
+    fireBtn.disabled = true;
+    fireBtn.classList.add('sent');
+    fireBtn.textContent = '✓ ' + (t.fireLabel || 'Запрос отправлен');
+    fireStatus.style.display = 'block';
+    if(t.noFetch){
+      fireStatus.textContent = '✓ Выполнено — проверьте вкладку ' + instrTab;
+    } else {
+      fireStatus.textContent = '✓ Запрос отправлен — найдите его во вкладке Network';
+    }
+  } else {
+    fireBtn.disabled = false;
+    fireBtn.classList.remove('sent');
+    fireStatus.style.display = 'none';
+  }
+
+  /* answer buttons */
+  var ansRow = document.getElementById('ansRow');
+  var bBug = document.getElementById('bBug');
+  var bOk = document.getElementById('bOk');
+  if(s.fired && !s.answer){
+    ansRow.classList.remove('hidden');
+    bBug.disabled=false; bOk.disabled=false;
+  } else if(s.answer){
+    ansRow.classList.remove('hidden');
+    bBug.disabled=true; bOk.disabled=true;
+  } else {
+    ansRow.classList.add('hidden');
+  }
+
+  /* feedback */
+  var fb = document.getElementById('fb');
+  if(s.answer){
+    fb.className = 'fb show '+(s.answer.correct?'correct':'wrong');
+    document.getElementById('fbV').textContent = s.answer.correct ? '✓ Верно!' : '✗ Неверно';
+    document.getElementById('fbT').innerHTML = t.explain(d);
+  } else {
+    fb.className = 'fb';
+  }
+
+  var bNext = document.getElementById('bNext');
+  bNext.textContent = (cur===TASKS.length-1) ? 'Готово ✓' : 'Далее →';
+
+  renderSidebar();
+  renderProgress();
+}
+
+async function doFire(){
+  var t = TASKS[cur];
+  var d = state[cur].data;
+  state[cur].fired = true;
+  await t.fire(d);
+  renderTask();
+}
+
+function answer(userBug){
+  var d = state[cur].data;
+  state[cur].answer = {correct: userBug===d.bug};
+  renderTask();
+}
+
+function retry(){
+  state[cur] = {data:TASKS[cur].generate(), answer:null, fired:false};
+  document.getElementById('sandbox').innerHTML = '';
+  renderTask();
+}
+
+function goTo(i){ cur=i; renderTask(); }
+function next(){ if(cur<TASKS.length-1){cur++;renderTask();} }
+
+document.getElementById('fireBtn').addEventListener('click', doFire);
+document.getElementById('bBug').addEventListener('click', function(){answer(true);});
+document.getElementById('bOk').addEventListener('click', function(){answer(false);});
+document.getElementById('bRetry').addEventListener('click', retry);
+document.getElementById('bNext').addEventListener('click', next);
+
+/* ---------- init: register SW ---------- */
+(async function(){
+  if(!('serviceWorker' in navigator) || location.protocol==='file:'){
+    document.getElementById('swError').style.display='block';
+    return;
+  }
+  try {
+    await navigator.serviceWorker.register('/sw.js');
+    await navigator.serviceWorker.ready;
+    document.getElementById('app').style.display='block';
+    renderTask();
+  } catch(e){
+    document.getElementById('swError').style.display='block';
+    console.error('SW registration failed:', e);
+  }
+})();
+
+</script>
+</body>
+</html>
