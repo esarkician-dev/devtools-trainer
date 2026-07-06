@@ -10,7 +10,7 @@ self.addEventListener('message', (e) => { scenario = e.data || {}; });
 
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (!url.pathname.startsWith('/api/')) return;
+  if (!url.pathname.includes('/api/')) return;
   e.respondWith(mock(e.request, url));
 });
 

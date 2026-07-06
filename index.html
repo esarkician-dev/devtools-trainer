@@ -231,9 +231,9 @@ var TASKS = [
   fire:async function(d){
     await sendToSW({task:'method', bug:d.bug});
     if(d.bug){
-      await fetch('/api/auth/login?login=ivan.petrov&password=Qwerty123');
+      await fetch('api/auth/login?login=ivan.petrov&password=Qwerty123');
     } else {
-      await fetch('/api/auth/login',{
+      await fetch('api/auth/login',{
         method:'POST',
         headers:{'Content-Type':'application/json'},
         body:JSON.stringify({login:'ivan.petrov', password:'Qwerty123'})
@@ -259,7 +259,7 @@ var TASKS = [
   },
   fire:async function(d){
     await sendToSW({task:'status', bug:d.bug, statusCode:d.statusCode, statusText:d.statusText});
-    await fetch('/api/account/balance');
+    await fetch('api/account/balance');
   },
   explain:function(d){
     if(d.bug) return 'Сервер вернул <b>'+d.statusCode+' '+esc(d.statusText)+'</b> вместо 200. Это значит, что баланс не загрузился — пользователь увидит ошибку или пустой экран.';
@@ -282,7 +282,7 @@ var TASKS = [
     await sendToSW({task:'json-request'});
     var body = {productId:4821, size:'M', quantity:1};
     if(d.bug) delete body[d.removed];
-    await fetch('/api/cart/add',{
+    await fetch('api/cart/add',{
       method:'POST',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify(body)
@@ -303,7 +303,7 @@ var TASKS = [
   generate:function(){ return {bug:rnd(.5)}; },
   fire:async function(d){
     await sendToSW({task:'json-response', bug:d.bug});
-    await fetch('/api/transactions');
+    await fetch('api/transactions');
   },
   explain:function(d){
     if(d.bug) return 'У второй операции (id 8802) отсутствует поле <b>status</b>. Интерфейс не сможет показать, завершена она или нет. Обратите внимание: первый элемент массива был в порядке — баг только во втором. Всегда проверяйте все элементы!';
@@ -324,7 +324,7 @@ var TASKS = [
     if(!d.bug){
       opts.headers = {'Authorization':'Bearer eyJhbGciOiJSUzI1NiJ9.eyJ1c2VyIjoiYW5uYSJ9'};
     }
-    await fetch('/api/orders', opts);
+    await fetch('api/orders', opts);
   },
   explain:function(d){
     if(d.bug) return 'Заголовок <b>Authorization</b> отсутствует в запросе — сервер вернул <b>401 Unauthorized</b>. Без токена сервер не знает, кто запрашивает заказы. Это баг клиента: приложение «забыло» приложить токен.';
@@ -341,7 +341,7 @@ var TASKS = [
   generate:function(){ return {bug:rnd(.5)}; },
   fire:async function(d){
     await sendToSW({task:'cache-control', bug:d.bug});
-    await fetch('/api/banner');
+    await fetch('api/banner');
   },
   explain:function(d){
     if(d.bug) return 'Заголовок <b>Cache-Control: max-age=86400</b> говорит браузеру хранить ответ 24 часа без проверки. Пользователь увидит вчерашний баннер с прошедшей акцией — это баг.';
@@ -359,9 +359,9 @@ var TASKS = [
   fire:async function(d){
     await sendToSW({task:'query-params', bug:d.bug});
     if(d.bug){
-      await fetch('/api/catalog?min_price=5000&max_price=1000&sort=popular');
+      await fetch('api/catalog?min_price=5000&max_price=1000&sort=popular');
     } else {
-      await fetch('/api/catalog?min_price=1000&max_price=5000&sort=popular');
+      await fetch('api/catalog?min_price=1000&max_price=5000&sort=popular');
     }
   },
   explain:function(d){
@@ -379,7 +379,7 @@ var TASKS = [
   generate:function(){ return {bug:rnd(.5)}; },
   fire:async function(d){
     await sendToSW({task:'content-type', bug:d.bug});
-    await fetch('/api/product/4821');
+    await fetch('api/product/4821');
   },
   explain:function(d){
     if(d.bug) return 'Сервер вернул <b>Content-Type: text/plain</b>. Клиентское приложение ожидает JSON и может не распарсить ответ или сломаться — это баг на бэкенде.';
@@ -609,7 +609,7 @@ document.getElementById('bNext').addEventListener('click', next);
     return;
   }
   try {
-    await navigator.serviceWorker.register('/sw.js');
+    await navigator.serviceWorker.register('./sw.js');
     await navigator.serviceWorker.ready;
     document.getElementById('app').style.display='block';
     renderTask();
